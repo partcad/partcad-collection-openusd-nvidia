@@ -14,12 +14,14 @@ published as `//pub/collection/openusd/nvidia/assets`:
 | `assets/simready` | The SimReady props, made for simulation | about 1000 (`aluminumpallet_a01`, ...) |
 | `assets/marbles` | The Marbles demo's standalone assets | 116 (`A_chute`, `A_marble`, ...) |
 | `assets/samples` | The sample scenes | `OldAttic`, `Marbles`, `Astronaut`, `EuclidVR` |
+| `assets/vegetation` | The Vegetation pack | 123: 44 trees, 37 shrubs and grasses, 17 tropical plants, 15 rocks, fallen leaves (`Scarlet_Oak`, `Douglas_Fir`, `Boxwood`, `rock_small_01`, ...) |
 
 ```shell
 pc list parts //pub/collection/openusd/nvidia/assets/archvis-industrial
 pc search parts -P '//pub/collection/openusd/nvidia/assets...' -k pallet
 pc inspect //pub/collection/openusd/nvidia/assets/archvis-industrial:Pallet_A1
 pc render -t png --style shaded //pub/collection/openusd/nvidia/assets/simready:aluminumpallet_a01
+pc render -t png --style shaded //pub/collection/openusd/nvidia/assets/vegetation:Scarlet_Oak
 ```
 
 A part is named as its file is; a name two folders share is told apart by its folder's.
@@ -160,6 +162,18 @@ about two seconds, each collection searching its own catalog. `pc info` built th
 `usd-core` and the ArchVis pallet with `cadmpeg` (1204 by 800 by 209 mm, as `usd-core` reads it), and
 `pc render -t png --style shaded` drew the SimReady one.
 
+The Vegetation pack (`assets/vegetation`), added on 2026-12-09: listed as 123 parts in 7 folder listings
+and under a second, the folders of its materials - the trees' alone hold a gigabyte of textures - and
+thumbnails passed by. `pc render -t png --style shaded` drew `Douglas_Fir`, `Red_Ash` and `Scarlet_Oak`
+with their bark and leaf colours, each a USDZ of 4 to 7 MB with its look. The trees stand on Z with the
+base of the trunk at the origin; some have roots below it. **A tree in leaf is heavy:** its leafy branches
+are a few meshes placed by a point instancer, which PartCAD builds a copy of for every place - `Scarlet_Oak` is
+2.2 million triangles (5 branches placed 54 times each, 12.2 m as `pc info` measures it) and a shaded
+picture of it alone takes 7 GB; the 44 trees are 0.1 to 36 million triangles, `Elm_Sapling` the
+lightest. Its trunk and limbs alone are a prim of their own, 8 757 triangles for `Scarlet_Oak`
+(`Scarlet_Oak;prim=/Root/Scarlet_Oak_trunk`, 10 m): what PartCAD's landscape generator
+(`des-landscape-gen`) is to draw its trees as, which is why the canary packs it.
+
 NVIDIA's robots for Isaac Sim are in the same bucket's listing, but their folders hold only
 thumbnails there, so they are not served.
 
@@ -171,10 +185,14 @@ thumbnails there, so they are not served.
 | `nvidia_repo.py` | The repository plugin: where NVIDIA keeps its content. |
 | `usd_assets.py` | What every OpenUSD collection plugin shares, byte for byte: following a USD asset's layers, packing a USDZ, reading remote archives, buckets and listings a piece at a time, searching a catalog, the keys PartCAD asks. |
 | `shared.sha256` | The digests of the shared files and their tests. They are the same in every `partcad-collection-openusd-*` repository - pixar, usd-wg, apple, nvidia, aswf-dpel and disney-moana - and a test fails when one here differs: change them in all of them. |
-| `test_*.py` | The tests. Nothing in them touches the network. |
+| `test_nvidia_repo.py`, `test_usd_assets.py` | The tests. Nothing in them touches the network. |
+| `test_live.py` | The canary: the plugin against NVIDIA's own bucket - three packs listed, the tree PartCAD's landscapes draw and a pallet packed, and the tree opened as a stage where usd-core is installed. Skipped unless `OPENUSD_LIVE=1`. |
+| `.github/workflows/test.yml` | The tests, on every push and pull request, on the oldest and the newest Python PartCAD supports. |
+| `.github/workflows/canary.yml` | The canary, nightly and on a change to the plugin; it opens an issue here when a nightly run fails. |
 
 ```shell
 python -m pytest
+OPENUSD_LIVE=1 python -m pytest test_live.py -rs
 ```
 
 When what the plugin answers changes - here or in `usd_assets.py` - raise `CACHE_VERSION` in

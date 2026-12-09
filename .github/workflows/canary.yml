@@ -1,0 +1,85 @@
+# The canary: the plugin against NVIDIA's own bucket (test_live.py).
+#
+# NVIDIA publishes this content for Omniverse and owes PartCAD nothing: a
+# folder can move or go. The table test.yml tests against cannot see that. This
+# asks the bucket itself every night, and on a change to the plugin, so that
+# such a change is reported here, as an issue of this repository - before a
+# landscape somebody renders draws its trees as trunks.
+name: Canary
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - nvidia_repo.py
+      - usd_assets.py
+      - test_live.py
+      - .github/workflows/canary.yml
+  pull_request:
+    paths:
+      - nvidia_repo.py
+      - usd_assets.py
+      - test_live.py
+      - .github/workflows/canary.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: NVIDIA's bucket, live
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # usd-core, so that what is packed is opened as a stage too.
+      - name: Install pytest and usd-core
+        run: python -m pip install pytest usd-core
+      - name: Ask NVIDIA's bucket
+        shell: bash
+        env:
+          OPENUSD_LIVE: "1"
+        run: |
+          python -m pytest test_live.py -rs -p no:cacheprovider 2>&1 | tee canary.log
+          status=${PIPESTATUS[0]}
+          {
+            echo '```'
+            sed -n '/short test summary info/,$p' canary.log
+            tail -1 canary.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      # Once per failing night: an open issue is commented on, not opened twice.
+      - name: Say so in an issue
+        if: failure() && github.event_name == 'schedule'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Canary: the plugin fails against NVIDIA's bucket"
+          {
+            echo "The nightly canary failed: $RUN_URL"
+            echo
+            echo '```'
+            if [ -f canary.log ]; then sed -n '/short test summary info/,$p' canary.log | head -40; else echo "(it did not get as far as asking the bucket)"; fi
+            echo '```'
+          } > body.md
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
+          fi

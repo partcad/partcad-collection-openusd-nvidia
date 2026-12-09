@@ -20,6 +20,8 @@ Assets":
     marbles               the Marbles demo's standalone assets
     samples               the sample scenes: the Old Attic, the Marbles, the
                           Astronaut, EuclidVR
+    vegetation            the Vegetation pack: 44 trees, 37 shrubs and grasses,
+                          17 tropical plants, 15 rocks, fallen leaves
 
 A part per asset, named as its file is (a name two folders share is told
 apart by its folder's). Each is ``type: usd``, built by PartCAD's own part
@@ -48,7 +50,8 @@ import sys
 # v1: ArchVis, SimReady, Marbles and the sample scenes, as PartCAD 'usd' parts.
 # v2: with the files a part's look is read from - its shaders, and its colour and finish
 #     images, a smaller copy where the source keeps one ('looks').
-CACHE_VERSION = 2
+# v3: the Vegetation pack, 'vegetation': trees, shrubs, tropical plants, rocks, leaves.
+CACHE_VERSION = 3
 
 
 def _shared():
@@ -90,13 +93,20 @@ COLLECTIONS = {
     ),
     "marbles": ("Samples/Marbles/assets/standalone/", "The standalone assets of NVIDIA's Marbles demo.", "named"),
     "samples": ("Samples/", "NVIDIA's sample scenes.", "scenes"),
+    # Each kind of plant a folder, its materials and their gigabyte of
+    # textures in a folder beside its layers, which the walk passes by.
+    "vegetation": (
+        "Assets/Vegetation/",
+        "NVIDIA's trees, shrubs, plants and rocks.",
+        "every",
+    ),
 }
 
 # Which of an asset's encodings is taken, when a folder has it in several.
 _ENCODINGS = (".usd", ".usdc", ".usda", ".usdz")
 
 # The folders no asset is in: what assets are made of.
-_NOT_ASSETS = {".thumbs", "textures", "materials", "subusds", "sublayers", "props_ref"}
+_NOT_ASSETS = {".thumbs", "thumbs", "textures", "materials", "subusds", "sublayers", "props_ref"}
 
 
 def _not_assets(folder):
@@ -158,8 +168,8 @@ class Nvidia(ua.Source):
     TITLE = "NVIDIA"
     URL = DOCS + "downloadable_packs.html"
     DESC = (
-        "NVIDIA's Omniverse sample content: the ArchVis props, the SimReady props, the Marbles assets and the "
-        "sample scenes, a child package each and a part per asset."
+        "NVIDIA's Omniverse sample content: the ArchVis props, the SimReady props, the Marbles assets, the "
+        "sample scenes and the vegetation, a child package each and a part per asset."
     )
     LICENSE = "LicenseRef-NVIDIA-Omniverse-License-Agreement"
     VERSION = CACHE_VERSION

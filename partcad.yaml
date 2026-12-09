@@ -4,14 +4,15 @@
 # //pub/collection/openusd/nvidia, and its one external dependency 'assets' is served
 # by the nvidia_repo plugin - NVIDIA's Omniverse sample content: a child package
 # per kind of asset (archvis-commercial, archvis-industrial,
-# archvis-residential, simready, marbles, samples), a part per asset,
+# archvis-residential, simready, marbles, samples, vegetation), a part per asset,
 # each 'type: usd', built by PartCAD's own part type of that name.
 name: //pub/collection/openusd/nvidia
 
 desc: |
   NVIDIA's Omniverse sample content (the 'Example Assets' openusd.org lists)
   as PartCAD parts: the ArchVis commercial, industrial and residential props,
-  the SimReady props, the Marbles demo's assets and the sample scenes. No
+  the SimReady props, the Marbles demo's assets, the sample scenes and the
+  Vegetation pack's trees, shrubs, plants and rocks. No
   geometry is vendored: every asset is fetched from NVIDIA's public bucket when
   it is first built, under the NVIDIA Omniverse License Agreement (see the
   README).
