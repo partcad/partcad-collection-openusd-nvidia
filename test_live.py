@@ -34,8 +34,10 @@ plugin = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(plugin)
 
 # What PartCAD's landscape generator draws a tree as (des-landscape-gen's
-# PROPS), and a small prop of another pack.
+# PROPS): this tree's trunk and limbs, a prim of their own - the whole of it
+# in leaf is millions of triangles - and a small prop of another pack.
 TREE = "Scarlet_Oak"
+TRUNK = "/Root/Scarlet_Oak_trunk"
 PROP = ("archvis-industrial", "Pallet_A1")
 
 
@@ -87,6 +89,16 @@ def test_the_tree_opens_as_a_stage_of_meshes(nvidia, tmp_path):
     size = box.ComputeAlignedRange().GetSize()
     # Z up, in centimetres, and as tall as a tree: 12.8 m on 2026-12-09, as
     # usd-core bounds it. ('pc info' measured 12.2 m of what PartCAD builds of
-    # it, which is what its landscape generator scales the tree by.)
+    # it.)
     assert UsdGeom.GetStageUpAxis(stage) == "Z"
     assert 10.0 < size[2] * UsdGeom.GetStageMetersPerUnit(stage) < 15.0, size
+    # The prim the landscapes draw, a mesh with its base at the origin: 8 757
+    # triangles and 10 m tall on 2026-12-09, which the generator scales it by.
+    trunk = stage.GetPrimAtPath(TRUNK)
+    assert trunk and trunk.IsA(UsdGeom.Mesh), "%s has no mesh %s" % (TREE, TRUNK)
+    counts = UsdGeom.Mesh(trunk).GetFaceVertexCountsAttr().Get()
+    assert 1000 < sum(count - 2 for count in counts) < 50000
+    box = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render"]).ComputeWorldBound(trunk)
+    low, high = box.ComputeAlignedRange().GetMin(), box.ComputeAlignedRange().GetMax()
+    assert abs((low[0] + high[0]) / 2) < 100 and abs((low[1] + high[1]) / 2) < 100, (low, high)
+    assert 8.0 < (high[2] - 0) * UsdGeom.GetStageMetersPerUnit(stage) < 12.0, (low, high)

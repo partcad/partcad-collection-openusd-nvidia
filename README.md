@@ -164,11 +164,15 @@ about two seconds, each collection searching its own catalog. `pc info` built th
 
 The Vegetation pack (`assets/vegetation`), added on 2026-12-09: listed as 123 parts in 7 folder listings
 and under a second, the folders of its materials - the trees' alone hold a gigabyte of textures - and
-thumbnails passed by. `pc render -t png --style shaded` drew `Douglas_Fir` (24 000 triangles, 6 m),
-`Red_Ash` and `Scarlet_Oak` (50 000 triangles, 12.2 m as `pc info` measures it) with their bark and leaf
-colours, each a USDZ of 4 to 7 MB with its look. The trees stand on Z with the base of the trunk at the
-origin; some have roots below it. PartCAD's landscape generator (`des-landscape-gen`) is to draw its trees
-as `Scarlet_Oak`, which is why the canary packs it.
+thumbnails passed by. `pc render -t png --style shaded` drew `Douglas_Fir`, `Red_Ash` and `Scarlet_Oak`
+with their bark and leaf colours, each a USDZ of 4 to 7 MB with its look. The trees stand on Z with the
+base of the trunk at the origin; some have roots below it. **A tree in leaf is heavy:** its leafy branches
+are a few meshes placed by a point instancer, which PartCAD builds a copy of for every place - `Scarlet_Oak` is
+2.2 million triangles (5 branches placed 54 times each, 12.2 m as `pc info` measures it) and a shaded
+picture of it alone takes 7 GB; the 44 trees are 0.1 to 36 million triangles, `Elm_Sapling` the
+lightest. Its trunk and limbs alone are a prim of their own, 8 757 triangles for `Scarlet_Oak`
+(`Scarlet_Oak;prim=/Root/Scarlet_Oak_trunk`, 10 m): what PartCAD's landscape generator
+(`des-landscape-gen`) is to draw its trees as, which is why the canary packs it.
 
 NVIDIA's robots for Isaac Sim are in the same bucket's listing, but their folders hold only
 thumbnails there, so they are not served.
