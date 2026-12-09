@@ -56,6 +56,20 @@ FILES = {
     SIMREADY + "materials/physics/physics_metal.usda": _usda(),
     "Samples/OldAttic/Attic_NVIDIA.usd": _usda(),
     "Samples/OldAttic/Props/Chair.usd": _usda(),
+    # The Vegetation pack: a folder per kind of plant, each with its materials
+    # (a gigabyte of textures, for the trees) and its thumbnails beside it.
+    "Assets/Vegetation/Trees/Scarlet_Oak.usd": _usda("( subLayers = [@./materials/Oak_bark.mdl@] )\n"),
+    "Assets/Vegetation/Trees/Douglas_Fir.usd": _usda(),
+    "Assets/Vegetation/Trees/materials/Oak_bark.mdl": b"mdl 1.4;",
+    "Assets/Vegetation/Trees/materials/textures/oak_bark_basecolor.png": b"png",
+    "Assets/Vegetation/Trees/.thumbs/256x256/Scarlet_Oak.usd.png": b"png",
+    "Assets/Vegetation/Shrub/Boxwood.usd": _usda(),
+    "Assets/Vegetation/Shrub/materials/Boxwood.mdl": b"mdl 1.4;",
+    "Assets/Vegetation/Rocks/rock_small_01.usda": _usda(),
+    "Assets/Vegetation/Rocks/textures/rock_basecolor.png": b"png",
+    "Assets/Vegetation/Rocks/thumbs/rock_small_01.png": b"png",
+    "Assets/Vegetation/Leaves/oak_1.usd": _usda(),
+    "Assets/Vegetation/Leaves/basecolor.png": b"png",
 }
 
 
@@ -186,3 +200,25 @@ def test_partcad_runs_it_and_reads_the_answer_from_output(tmp_path, monkeypatch)
     monkeypatch.setenv("PARTCAD_OPENUSD_NVIDIA_CACHE", str(tmp_path))
     result = runpy.run_path(_PLUGIN, init_globals={"request": {"key": "meta", "parameters": {}}}, run_name="get")
     assert result["output"]["result"]["manufacturable"] is False
+
+
+def test_the_vegetation_is_its_plants_and_none_of_what_they_are_made_of(nvidia):
+    made = nvidia()
+    parts = made.get("vegetation/objects/part")
+    assert sorted(parts) == ["Boxwood", "Douglas_Fir", "Scarlet_Oak", "oak_1", "rock_small_01"]
+    assert parts["Scarlet_Oak"]["type"] == "usd"
+    # Its materials, their textures and the thumbnails - with a dot or without - are not listed.
+    assert set(_listed(made)) == {
+        "Assets/Vegetation/",
+        "Assets/Vegetation/Leaves/",
+        "Assets/Vegetation/Rocks/",
+        "Assets/Vegetation/Shrub/",
+        "Assets/Vegetation/Trees/",
+    }
+    assert all("?" in url for url in made.http.request.asked), "listing downloads no file"
+
+
+def test_a_tree_carries_the_material_its_layer_names(nvidia):
+    data = base64.b64decode(nvidia().get("vegetation/files/Scarlet_Oak.usdz"))
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.namelist() == ["Scarlet_Oak.usd", "materials/Oak_bark.mdl"]
